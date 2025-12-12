@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía tRPC Next.js - Visual Moderno</title>
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #111827;
+            --bg-code: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --border: #374151;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+        }
+
+        .section {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--accent-blue), var(--accent-green));
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .section-title .emoji {
+            font-size: 2.5rem;
+            margin-right: 1rem;
+        }
+
+        code,
+        pre {
+            font-family: 'Fira Code', 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+        }
+
+        .code-block {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .code-block::before {
+            content: attr(data-language);
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--accent-blue);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0 8px 0 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .code-block pre {
+            color: #f8fafc;
+            line-height: 1.5;
+        }
+
+        .folder-tree {
+            background: var(--bg-code);
+            border-radius: 8px;
+            padding: 1.5rem;
+            font-family: 'Fira Code', monospace;
+            color: #81c784;
+            line-height: 1.8;
+            border: 1px solid var(--border);
+        }
+
+        .folder-tree .folder {
+            color: #64b5f6;
+            font-weight: 600;
+        }
+
+        .folder-tree .file {
+            color: #e0e0e0;
+        }
+
+        .step-list {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+
+        .step-list li {
+            counter-increment: step-counter;
+            position: relative;
+            padding-left: 3rem;
+            margin-bottom: 2rem;
+        }
+
+        .step-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+            color: white;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .feature-card {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .feature-card .icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .flow-diagram {
+            background: var(--bg-code);
+            border-radius: 8px;
+            padding: 2rem;
+            margin: 1.5rem 0;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-orange);
+        }
+
+        .flow-step .number {
+            background: var(--accent-orange);
+            color: white;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+
+        .flow-arrow {
+            text-align: center;
+            color: var(--accent-orange);
+            font-size: 1.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .command-prompt {
+            background: var(--bg-code);
+            border-left: 4px solid var(--accent-green);
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+            font-family: 'Fira Code', monospace;
+            color: #f8fafc;
+        }
+
+        .command-prompt::before {
+            content: '$ ';
+            color: var(--accent-green);
+        }
+
+        .warning-box {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--accent-orange);
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .warning-box::before {
+            content: '⚠️ ';
+            color: var(--accent-orange);
+            font-weight: bold;
+        }
+
+        .success-box {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--accent-green);
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .success-box::before {
+            content: '🎉 ';
+            color: var(--accent-green);
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .section-title {
+                font-size: 1.5rem;
+            }
+
+            body {
+                padding: 1rem 0.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Guía Completa de tRPC con Next.js</h1>
+            <p>Setup type-safe desde cero con TypeScript, React Query y Zod</p>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="emoji">1️⃣</span>
+                Inicialización del Proyecto
+            </h2>
+
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">Crear el proyecto Next.js con TypeScript:</p>
+            <div class="code-block" data-language="bash">
+                <pre>npx create-next-app@latest trpc-project --typescript --tailwind --app --no-src-dir
+cd trpc-project</pre>
+            </div>
+
+            <div class="warning-box">
+                <strong>Opciones de configuración:</strong> Cuando te pregunte, selecciona:
+            </div>
+
+            <ul style="list-style: none; padding-left: 0;">
+                <li style="margin: 0.5rem 0;">✅ <strong>TypeScript:</strong> Yes</li>
+                <li style="margin: 0.5rem 0;">✅ <strong>ESLint:</strong> Yes</li>
+                <li style="margin: 0.5rem 0;">✅ <strong>Tailwind CSS:</strong> Yes</li>
+                <li style="margin: 0.5rem 0;">✅ <strong>App Router:</strong> Yes</li>
+                <li style="margin: 0.5rem 0;">❌ <strong>src/ directory:</strong> No</li>
+                <li style="margin: 0.5rem 0;">✅ <strong>Import alias:</strong> Yes (@/*)</li>
+            </ul>
+
+            <h3 style="margin-top: 2rem; margin-bottom: 1rem; color: var(--accent-blue);">Instalar dependencias de tRPC:
+            </h3>
+            <div class="code-block" data-language="bash">
+                <pre>npm install @trpc/server@next @trpc/client@next @trpc/react-query@next @trpc/next@next 
+npm install @tanstack/react-query@latest 
+npm install zod
+npm install superjson</pre>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="emoji">2️⃣</span>
+                Estructura de Carpetas del Proyecto
+            </h2>
+
+            <div class="folder-tree">
+                <div class="folder">trpc-project/</div>
+                <div style="margin-left: 1rem;">
+                    <div class="folder">├── app/</div>
+                    <div style="margin-left: 1rem;">
+                        <div class="folder">│ ├── _trpc/</div>
+                        <div class="file" style="margin-left: 1rem;">│ │ └── client.tsx <span style="color: #888;">#
+                                Cliente tRPC para componentes React</span></div>
+                        <div class="folder">│ ├── api/</div>
+                        <div style="margin-left: 1rem;">
+                            <div class="folder">│ │ └── trpc/</div>
+                            <div style="margin-left: 1rem;">
+                                <div class="folder">│ │ └── [trpc]/</div>
+                                <div class="file">│ │ └── route.ts <span style="color: #888;"># Handler HTTP del
+                                        servidor tRPC</span></div>
+                            </div>
+                        </div>
+                        <div class="file">│ ├── providers.tsx <span style="color: #888;"># Provider de React
+                                Query</span></div>
+                        <div class="file">│ ├── layout.tsx <span style="color: #888;"># Layout principal</span></div>
+                        <div class="file">│ ├── page.tsx <span style="color: #888;"># Página principal (ejemplo de
+                                uso)</span></div>
+                        <div class="file">│ └── globals.css</div>
+                    </div>
+                    <div class="folder">├── server/</div>
+                    <div style="margin-left: 1rem;">
+                        <div class="file">│ ├── trpc.ts <span style="color: #888;"># Inicialización de tRPC</span></div>
+                        <div class="file">│ ├── context.ts <span style="color: #888;"># Contexto del servidor</span>
+                        </div>
+                        <div class="folder">│ └── routers/</div>
+                        <div style="margin-left: 1rem;">
+                            <div class="file">│ ├── _app.ts <span style="color: #888;"># Router principal
+                                    (AppRouter)</span></div>
+                            <div class="file">│ ├── user.ts <span style="color: #888;"># Router de usuarios
+                                    (ejemplo)</span></div>
+                            <div class="file">│ └── post.ts <span style="color: #888;"># Router de posts
+                                    (ejemplo)</span></div>
+                        </div>
+                    </div>
+                    <div class="file">├── package.json</div>
+                    <div class="file">├── tsconfig.json</div>
+                    <div class="file">└── next.config.js</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="emoji">3️⃣</span>
+                Configuración del Backend (Servidor tRPC)
+            </h2>
+
+            <ul class="step-list">
+                <li>
+                    <strong>Paso 1:</strong> Crear la inicialización de tRPC (<code>server/trpc.ts</code>)
+                </li>
+                <li>
+                    <strong>Paso 2:</strong> Crear el Contexto (<code>server/context.ts</code>)
+                </li>
+                <li>
+                    <strong>Paso 3:</strong> Crear Router de Usuarios (<code>server/routers/user.ts</code>)
+                </li>
+                <li>
+                    <strong>Paso 4:</strong> Crear Router de Posts (<code>server/routers/post.ts</code>)
+                </li>
+                <li>
+                    <strong>Paso 5:</strong> Crear el Router Principal (<code>server/routers/_app.ts</code>)
+                </li>
+                <li>
+                    <strong>Paso 6:</strong> Crear el Handler HTTP (<code>app/api/trpc/[trpc]/route.ts</code>)
+                </li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="emoji">4️⃣</span>
+                Configuración del Frontend (Cliente tRPC)
+            </h2>
+
+            <ul class="step-list">
+                <li>
+                    <strong>Paso 1:</strong> Crear el Cliente tRPC (<code>app/_trpc/client.tsx</code>)
+                </li>
+                <li>
+                    <strong>Paso 2:</strong> Crear el Provider (<code>app/providers.tsx</code>)
+                </li>
+                <li>
+                    <strong>Paso 3:</strong> Actualizar el Layout (<code>app/layout.tsx</code>)
+                </li>
+                <li>
+                    <strong>Paso 4:</strong> Crear la Página Principal con Ejemplos (<code>app/page.tsx</code>)
+                </li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="emoji">5️⃣</span>
+                Ejecución del Proyecto
+            </h2>
+
+            <h3 style="margin-bottom: 1rem; color: var(--accent-blue);">Paso 1: Verificar la estructura final</h3>
+            <div class="folder-tree">
+                <div class="folder">trpc-project/</div>
+                <div style="margin-left: 1rem;">
+                    <div class="folder">├── app/</div>
+                    <div style="margin-left: 1rem;">
+                        <div class="folder">│ ├── _trpc/</div>
+                        <div class="file">│ │ └── client.tsx</div>
+                        <div class="folder">│ ├── api/</div>
+                        <div style="margin-left: 1rem;">
+                            <div class="folder">│ │ └── trpc/</div>
+                            <div style="margin-left: 1rem;">
+                                <div class="folder">│ │ └── [trpc]/</div>
+                                <div class="file">│ │ └── route.ts</div>
+                            </div>
+                        </div>
+                        <div class="file">│ ├── providers.tsx</div>
+                        <div class="file">│ ├── layout.tsx</div>
+                        <div class="file">│ ├── page.tsx</div>
+                        <div class="file">│ └── globals.css</div>
+                    </div>
+                    <div class="folder">├── server/</div>
+                    <div style="margin-left: 1rem;">
+                        <div class="file">│ ├── trpc.ts</div>
+                        <div class="file">│ ├── context.ts</div>
+                        <div class="folder">│ └── routers/</div>
+                        <div style="margin-left: 1rem;">
+                            <div class="file">│ ├── _app.ts</div>
+                            <div class="file">│ ├── user.ts</div>
+                            <div class="file">│ └── post.ts</div>
+                        </div>
+                    </div>
+                    <div class="file">└── package.json</div>
+                </div>
+            </div>
+
+            <h3 style="margin: 2rem 0 1rem; color: var(--accent-green);">Paso 2: Ejecutar el proyecto</h3>
+            <div class="command-prompt">npm run dev</div>
+
+            <h3 style="margin: 2rem 0 1rem; color: var(--accent-blue);">Paso 3: Abrir en el navegador</h3>
+            <p>Visita: <a href="http://localhost:3000"
+                    style="color: var(--accent-blue); text-decoration: none; border-bottom: 1px dashed var(--accent-blue);">http://localhost:3000</a>
+            </p>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="emoji">🎯</span>
+                Características del Proyecto
+            </h2>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="icon">✅</span>
+                    <h4>Type-Safety Completo</h4>
+                    <p style="color: var(--text-secondary);">Los tipos fluyen automáticamente del servidor al cliente
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <span class="icon">✅</span>
+                    <h4>Validación con Zod</h4>
+                    <p style="color: var(--text-secondary);">Todas las entradas son validadas en tiempo de ejecución</p>
+                </div>
+                <div class="feature-card">
+                    <span class="icon">✅</span>
+                    <h4>React Query Integrado</h4>
+                    <p style="color: var(--text-secondary);">Caché automático y gestión de estado</p>
+                </div>
+                <div class="feature-card">
+                    <span class="icon">✅</span>
+                    <h4>Queries y Mutations</h4>
+                    <p style="color: var(--text-secondary);">Ejemplos de lectura y escritura de datos</p>
+                </div>
+                <div class="feature-card">
+                    <span class="icon">✅</span>
+                    <h4>Organización Modular</h4>
+                    <p style="color: var(--text-secondary);">Routers separados por dominio</p>
+                </div>
+                <div class="feature-card">
+                    <span class="icon">✅</span>
+                    <h4>UI Moderna</h4>
+                    <p style="color: var(--text-secondary);">Diseño con Tailwind CSS</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span class="emoji">🔄</span>
+                Flujo de Ejecución
+            </h2>
+
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <div class="number">1</div>
+                    <div>Cliente llama: <code style="color: var(--accent-blue);">trpc.user.getAll.useQuery()</code>
+                    </div>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <div class="number">2</div>
+                    <div>Proxy intercepta: Verifica caché de React Query</div>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <div class="number">3</div>
+                    <div>HTTP Request: Si no está en caché, hace POST a <code>/api/trpc</code></div>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <div class="number">4</div>
+                    <div>Handler procesa: <code>route.ts</code> recibe la solicitud</div>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <div class="number">5</div>
+                    <div>Contexto creado: Se inyectan headers, sesión, etc.</div>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <div class="number">6</div>
+                    ```
+                </div>
+                <div class="folder">│ └── routers/</div>
+                <div style="margin-left: 1rem;">
+                    <div class="file">│ ├── _app.ts <span style="color: #888;"># Router principal
+                            (AppRouter)</span></div>
+                    <div class="file">│ ├── user.ts <span style="color: #888;"># Router de usuarios
+                            (ejemplo)</span></div>
+                    <div class="file">│ └── post.ts <span style="color: #888;"># Router de posts
+                            (ejemplo)</span></div>
+                </div>
+            </div>
+            <div class="file">├── package.json</div>
+            <div class="file">├── tsconfig.json</div>
+            <div class="file">└── next.config.js</div>
+        </div>
+    </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">
+            <span class="emoji">3️⃣</span>
+            Configuración del Backend (Servidor tRPC)
+        </h2>
+
+        <ul class="step-list">
+            <li>
+                <strong>Paso 1:</strong> Crear la inicialización de tRPC (<code>server/trpc.ts</code>)
+            </li>
+            <li>
+                <strong>Paso 2:</strong> Crear el Contexto (<code>server/context.ts</code>)
+            </li>
+            <li>
+                <strong>Paso 3:</strong> Crear Router de Usuarios (<code>server/routers/user.ts</code>)
+            </li>
+            <li>
+                <strong>Paso 4:</strong> Crear Router de Posts (<code>server/routers/post.ts</code>)
+            </li>
+            <li>
+                <strong>Paso 5:</strong> Crear el Router Principal (<code>server/routers/_app.ts</code>)
+            </li>
+            <li>
+                <strong>Paso 6:</strong> Crear el Handler HTTP (<code>app/api/trpc/[trpc]/route.ts</code>)
+            </li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">
+            <span class="emoji">4️⃣</span>
+            Configuración del Frontend (Cliente tRPC)
+        </h2>
+
+        <ul class="step-list">
+            <li>
+                <strong>Paso 1:</strong> Crear el Cliente tRPC (<code>app/_trpc/client.tsx</code>)
+            </li>
+            <li>
+                <strong>Paso 2:</strong> Crear el Provider (<code>app/providers.tsx</code>)
+            </li>
+            <li>
+                <strong>Paso 3:</strong> Actualizar el Layout (<code>app/layout.tsx</code>)
+            </li>
+            <li>
+                <strong>Paso 4:</strong> Crear la Página Principal con Ejemplos (<code>app/page.tsx</code>)
+            </li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">
+            <span class="emoji">5️⃣</span>
+            Ejecución del Proyecto
+        </h2>
+
+        <h3 style="margin-bottom: 1rem; color: var(--accent-blue);">Paso 1: Verificar la estructura final</h3>
+        <div class="folder-tree">
+            <div class="folder">trpc-project/</div>
+            <div style="margin-left: 1rem;">
+                <div class="folder">├── app/</div>
+                <div style="margin-left: 1rem;">
+                    <div class="folder">│ ├── _trpc/</div>
+                    <div class="file">│ │ └── client.tsx</div>
+                    <div class="folder">│ ├── api/</div>
+                    <div style="margin-left: 1rem;">
+                        <div class="folder">│ │ └── trpc/</div>
+                        <div style="margin-left: 1rem;">
+                            <div class="folder">│ │ └── [trpc]/</div>
+                            <div class="file">│ │ └── route.ts</div>
+                        </div>
+                    </div>
+                    <div class="file">│ ├── providers.tsx</div>
+                    <div class="file">│ ├── layout.tsx</div>
+                    <div class="file">│ ├── page.tsx</div>
+                    <div class="file">│ └── globals.css</div>
+                </div>
+                <div class="folder">├── server/</div>
+                <div style="margin-left: 1rem;">
+                    <div class="file">│ ├── trpc.ts</div>
+                    <div class="file">│ ├── context.ts</div>
+                    <div class="folder">│ └── routers/</div>
+                    <div style="margin-left: 1rem;">
+                        <div class="file">│ ├── _app.ts</div>
+                        <div class="file">│ ├── user.ts</div>
+                        <div class="file">│ └── post.ts</div>
+                    </div>
+                </div>
+                <div class="file">└── package.json</div>
+            </div>
+        </div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-green);">Paso 2: Ejecutar el proyecto</h3>
+        <div class="command-prompt">npm run dev</div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-blue);">Paso 3: Abrir en el navegador</h3>
+        <p>Visita: <a href="http://localhost:3000"
+                style="color: var(--accent-blue); text-decoration: none; border-bottom: 1px dashed var(--accent-blue);">http://localhost:3000</a>
+        </p>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">
+            <span class="emoji">🎯</span>
+            Características del Proyecto
+        </h2>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <span class="icon">✅</span>
+                <h4>Type-Safety Completo</h4>
+                <p style="color: var(--text-secondary);">Los tipos fluyen automáticamente del servidor al cliente
+                </p>
+            </div>
+            <div class="feature-card">
+                <span class="icon">✅</span>
+                <h4>Validación con Zod</h4>
+                <p style="color: var(--text-secondary);">Todas las entradas son validadas en tiempo de ejecución</p>
+            </div>
+            <div class="feature-card">
+                <span class="icon">✅</span>
+                <h4>React Query Integrado</h4>
+                <p style="color: var(--text-secondary);">Caché automático y gestión de estado</p>
+            </div>
+            <div class="feature-card">
+                <span class="icon">✅</span>
+                <h4>Queries y Mutations</h4>
+                <p style="color: var(--text-secondary);">Ejemplos de lectura y escritura de datos</p>
+            </div>
+            <div class="feature-card">
+                <span class="icon">✅</span>
+                <h4>Organización Modular</h4>
+                <p style="color: var(--text-secondary);">Routers separados por dominio</p>
+            </div>
+            <div class="feature-card">
+                <span class="icon">✅</span>
+                <h4>UI Moderna</h4>
+                <p style="color: var(--text-secondary);">Diseño con Tailwind CSS</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">
+            <span class="emoji">🔄</span>
+            Flujo de Ejecución
+        </h2>
+
+        <div class="flow-diagram">
+            <div class="flow-step">
+                <div class="number">1</div>
+                <div>Cliente llama: <code style="color: var(--accent-blue);">trpc.user.getAll.useQuery()</code>
+                </div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">2</div>
+                <div>Proxy intercepta: Verifica caché de React Query</div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">3</div>
+                <div>HTTP Request: Si no está en caché, hace POST a <code>/api/trpc</code></div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">4</div>
+                <div>Handler procesa: <code>route.ts</code> recibe la solicitud</div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">5</div>
+                <div>Contexto creado: Se inyectan headers, sesión, etc.</div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">6</div>
+                <div>Router despacha: Encuentra el procedimiento correcto</div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">7</div>
+                <div>Validación Zod: Valida inputs en tiempo de ejecución</div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">8</div>
+                <div>Ejecución: Se ejecuta la lógica del procedimiento</div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">9</div>
+                <div>Respuesta: Datos type-safe regresan al cliente</div>
+            </div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step">
+                <div class="number">10</div>
+                <div>Caché actualizado: React Query almacena el resultado</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">
+            <span class="emoji">🧪</span>
+            Testing de Endpoints tRPC
+        </h2>
+
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+            Aprende a probar tus endpoints tRPC usando diferentes métodos: directamente desde el navegador, con cURL, o
+            con Postman.
+        </p>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-blue);">🎯 URL para llamar al endpoint GET users</h3>
+
+        <div class="success-box">
+            <strong>Respuesta Directa:</strong> La URL completa es:
+            <div style="margin-top: 0.5rem;">
+                <code
+                    style="background: var(--bg-code); padding: 0.5rem 1rem; border-radius: 4px; display: inline-block;">
+                        http://localhost:3000/api/trpc/user.getAll
+                    </code>
+            </div>
+        </div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-green);">2️⃣ Desde cURL (Para testing manual)</h3>
+
+        <div class="code-block" data-language="bash">
+            <pre># Llamada POST con formato tRPC
+curl -X POST http://localhost:3000/api/trpc/user.getAll \
+  -H "Content-Type: application/json" \
+  -d '{"json":null}'</pre>
+        </div>
+
+        <p style="color: var(--text-secondary); margin: 1rem 0;">Respuesta esperada:</p>
+        <div class="code-block" data-language="json">
+            <pre>{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": "1",
+          "name": "Alice",
+          "email": "alice@example.com",
+          "age": 28
+        },
+        {
+          "id": "2",
+          "name": "Bob",
+          "email": "bob@example.com",
+          "age": 35
+        },
+        {
+          "id": "3",
+          "name": "Charlie",
+          "email": "charlie@example.com",
+          "age": 22
+        }
+      ]
+    }
+  }
+}</pre>
+        </div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-orange);">3️⃣ Desde Postman</h3>
+
+        <div class="warning-box">
+            <strong>⚠️ Importante:</strong> tRPC usa POST para todo, no GET
+        </div>
+
+        <p style="color: var(--text-secondary); margin: 1rem 0;"><strong>Configuración:</strong></p>
+        <ul style="list-style: none; padding-left: 0; margin-bottom: 1.5rem;">
+            <li style="margin: 0.5rem 0;">📌 <strong>Method:</strong> <code>POST</code></li>
+            <li style="margin: 0.5rem 0;">📌 <strong>URL:</strong>
+                <code>http://localhost:3000/api/trpc/user.getAll</code>
+            </li>
+            <li style="margin: 0.5rem 0;">📌 <strong>Headers:</strong> <code>Content-Type: application/json</code></li>
+        </ul>
+
+        <p style="color: var(--text-secondary); margin: 1rem 0;"><strong>Body (raw JSON):</strong></p>
+        <div class="code-block" data-language="json">
+            <pre>{
+  "json": null
+}</pre>
+        </div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-blue);">🔹 User Endpoints</h3>
+
+        <div class="code-block" data-language="bash">
+            <pre># 1. Obtener todos los usuarios
+POST http://localhost:3000/api/trpc/user.getAll
+Body: {"json":null}
+
+# 2. Obtener usuario por ID
+POST http://localhost:3000/api/trpc/user.getById
+Body: {"json":{"id":"1"}}
+
+# 3. Crear usuario
+POST http://localhost:3000/api/trpc/user.create
+Body: {
+  "json": {
+    "name": "David",
+    "email": "david@example.com",
+    "age": 30
+  }
+}
+
+# 4. Actualizar usuario
+POST http://localhost:3000/api/trpc/user.update
+Body: {
+  "json": {
+    "id": "1",
+    "name": "Alice Updated"
+  }
+}</pre>
+        </div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-blue);">🔹 Post Endpoints</h3>
+
+        <div class="code-block" data-language="bash">
+            <pre># 1. Obtener todos los posts
+POST http://localhost:3000/api/trpc/post.getAll
+Body: {"json":null}
+
+# 2. Obtener posts filtrados
+POST http://localhost:3000/api/trpc/post.getFiltered
+Body: {
+  "json": {
+    "authorId": "1",
+    "limit": 5
+  }
+}
+
+# 3. Crear post
+POST http://localhost:3000/api/trpc/post.create
+Body: {
+  "json": {
+    "title": "Mi nuevo post",
+    "content": "Contenido del post...",
+    "authorId": "1"
+  }
+}</pre>
+        </div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-blue);">🔹 Hello Endpoint</h3>
+
+        <div class="code-block" data-language="bash">
+            <pre># Saludo simple
+POST http://localhost:3000/api/trpc/hello
+Body: {"json":{"name":"Mundo"}}</pre>
+        </div>
+
+        <h3 style="margin: 2rem 0 1rem; color: var(--accent-green);">🔍 Entendiendo el formato de tRPC</h3>
+
+        <div class="feature-card" style="margin-bottom: 1.5rem;">
+            <h4 style="color: var(--accent-orange);">¿Por qué POST y no GET?</h4>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem;">
+                tRPC usa siempre POST por varias razones:
+            </p>
+            <ul style="color: var(--text-secondary); margin-top: 0.5rem; padding-left: 1.5rem;">
+                <li><strong>Consistencia:</strong> Queries y Mutations usan el mismo método</li>
+                <li><strong>Batching:</strong> Puede agrupar múltiples llamadas en una sola request</li>
+                <li><strong>Payload complejo:</strong> Permite enviar datos complejos en el body</li>
+            </ul>
+        </div>
+
+        <div class="feature-card">
+            <h4 style="color: var(--accent-blue);">Estructura de Request</h4>
+            <div class="code-block" data-language="json" style="margin-top: 1rem;">
+                <pre>{
+  "json": &lt;tu-payload-aquí&gt;
+}</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">
+            <span class="emoji">🚀</span>
+            Próximos Pasos
+        </h2>
+
+        <ul class="step-list">
+            <li>Conectar una base de datos real (Prisma + PostgreSQL)</li>
+            <li>Implementar autenticación (NextAuth.js)</li>
+            <li>Agregar middleware de autorización</li>
+            <li>Implementar paginación y filtros avanzados</li>
+            <li>Agregar tests unitarios y de integración</li>
+        </ul>
+
+        <div class="success-box" style="margin-top: 2rem;">
+            <h3 style="display: inline;">¡Tu proyecto tRPC está listo para crecer!</h3> 🎉
+        </div>
+    </div>
+    </div>
+</body>
+
+</html>
+```
