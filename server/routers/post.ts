@@ -1,17 +1,27 @@
 // server/routers/post.ts
 import { z } from 'zod';
 import { createTRPCRouter, publicProcedure } from '../trpc';
+import { db } from '../db';
 
-// 📊 Datos de ejemplo
-const posts = [
-    { id: '1', title: 'Introducción a tRPC', content: 'tRPC es increíble...', authorId: '1', createdAt: new Date('2024-01-01') },
-    { id: '2', title: 'TypeScript Tips', content: 'Mejora tu código...', authorId: '2', createdAt: new Date('2024-01-15') },
-];
+// 📊 Tipos para los datos de la base de datos
+interface Post {
+    id: number;
+    title: string;
+    content: string;
+    authorId: number;
+    createdAt: string;
+}
 
 export const postRouter = createTRPCRouter({
     // 📖 QUERY: Obtener todos los posts
     getAll: publicProcedure.query(() => {
-        return posts;
+        const posts = db.prepare('SELECT * FROM posts').all() as Post[];
+
+        // Convertir las fechas de string a Date
+        return posts.map(post => ({
+            ...post,
+            createdAt: new Date(post.createdAt),
+        }));
     }),
 
     // 📖 QUERY: Obtener posts con filtro
@@ -23,13 +33,24 @@ export const postRouter = createTRPCRouter({
             })
         )
         .query(({ input }) => {
-            let filteredPosts = posts;
+            let query = 'SELECT * FROM posts';
+            const params: any[] = [];
 
             if (input.authorId) {
-                filteredPosts = filteredPosts.filter((p) => p.authorId === input.authorId);
+                query += ' WHERE authorId = ?';
+                params.push(input.authorId);
             }
 
-            return filteredPosts.slice(0, input.limit);
+            query += ' LIMIT ?';
+            params.push(input.limit);
+
+            const posts = db.prepare(query).all(...params) as Post[];
+
+            // Convertir las fechas de string a Date
+            return posts.map(post => ({
+                ...post,
+                createdAt: new Date(post.createdAt),
+            }));
         }),
 
     // ✏️ MUTATION: Crear post
@@ -42,12 +63,19 @@ export const postRouter = createTRPCRouter({
             })
         )
         .mutation(({ input }) => {
-            const newPost = {
-                id: String(posts.length + 1),
-                ...input,
-                createdAt: new Date(),
+            const createdAt = new Date().toISOString();
+
+            const result = db
+                .prepare('INSERT INTO posts (title, content, authorId, createdAt) VALUES (?, ?, ?, ?)')
+                .run(input.title, input.content, input.authorId, createdAt);
+
+            const newPost = db
+                .prepare('SELECT * FROM posts WHERE id = ?')
+                .get(result.lastInsertRowid) as Post;
+
+            return {
+                ...newPost,
+                createdAt: new Date(newPost.createdAt),
             };
-            posts.push(newPost);
-            return newPost;
         }),
 });

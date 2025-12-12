@@ -3,6 +3,8 @@ import { createTRPCRouter, publicProcedure } from '../trpc';
 import { userRouter } from './user';
 import { postRouter } from './post';
 import { z } from 'zod';
+// 🗄️ Importar la base de datos para inicializarla
+import '../db';
 
 // 🌟 Router principal que agrupa todos los sub-routers
 export const appRouter = createTRPCRouter({
