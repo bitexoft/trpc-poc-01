@@ -1,9 +1,9 @@
 // server/routers/user.ts
 import { z } from 'zod';
 import { createTRPCRouter, publicProcedure } from '../trpc';
-import { db } from '../db';
+import db from '../db';
 
-// 📊 Tipos para los datos de la base de datos
+// Define the User type from the database
 interface User {
     id: number;
     name: string;
@@ -15,21 +15,21 @@ export const userRouter = createTRPCRouter({
     // 📖 QUERY: Obtener todos los usuarios
     getAll: publicProcedure.query(() => {
         const users = db.prepare('SELECT * FROM users').all() as User[];
-        return users;
+        return users.map(user => ({
+            ...user,
+            id: String(user.id),
+        }));
     }),
 
     // 📖 QUERY: Obtener usuario por ID
     getById: publicProcedure
         .input(z.object({ id: z.string() }))
         .query(({ input }) => {
-            const user = db
-                .prepare('SELECT * FROM users WHERE id = ?')
-                .get(input.id) as User | undefined;
-
+            const user = db.prepare('SELECT * FROM users WHERE id = ?').get(input.id) as User | undefined;
             if (!user) {
                 throw new Error('Usuario no encontrado');
             }
-            return user;
+            return { ...user, id: String(user.id) };
         }),
 
     // ✏️ MUTATION: Crear un nuevo usuario
@@ -42,15 +42,15 @@ export const userRouter = createTRPCRouter({
             })
         )
         .mutation(({ input }) => {
-            const result = db
-                .prepare('INSERT INTO users (name, email, age) VALUES (?, ?, ?)')
-                .run(input.name, input.email, input.age);
+            const insert = db.prepare(
+                'INSERT INTO users (name, email, age) VALUES (?, ?, ?)'
+            );
+            const result = insert.run(input.name, input.email, input.age);
 
-            const newUser = db
-                .prepare('SELECT * FROM users WHERE id = ?')
-                .get(result.lastInsertRowid) as User;
-
-            return newUser;
+            return {
+                id: String(result.lastInsertRowid),
+                ...input,
+            };
         }),
 
     // ✏️ MUTATION: Actualizar usuario
@@ -58,46 +58,80 @@ export const userRouter = createTRPCRouter({
         .input(
             z.object({
                 id: z.string(),
-                name: z.string().optional(),
+                name: z.string().min(2).optional(),
                 email: z.string().email().optional(),
                 age: z.number().min(18).optional(),
             })
         )
         .mutation(({ input }) => {
-            // Construir la query dinámicamente solo con los campos proporcionados
+            const { id, ...data } = input;
+
+            // Construir query dinámicamente
             const updates: string[] = [];
             const values: any[] = [];
 
-            if (input.name !== undefined) {
+            if (data.name !== undefined) {
                 updates.push('name = ?');
-                values.push(input.name);
+                values.push(data.name);
             }
-            if (input.email !== undefined) {
+            if (data.email !== undefined) {
                 updates.push('email = ?');
-                values.push(input.email);
+                values.push(data.email);
             }
-            if (input.age !== undefined) {
+            if (data.age !== undefined) {
                 updates.push('age = ?');
-                values.push(input.age);
+                values.push(data.age);
             }
 
             if (updates.length === 0) {
                 throw new Error('No hay campos para actualizar');
             }
 
-            values.push(input.id);
-            const query = `UPDATE users SET ${updates.join(', ')} WHERE id = ?`;
+            values.push(id);
 
-            const result = db.prepare(query).run(...values);
+            const update = db.prepare(
+                `UPDATE users SET ${updates.join(', ')} WHERE id = ?`
+            );
+            const result = update.run(...values);
 
             if (result.changes === 0) {
                 throw new Error('Usuario no encontrado');
             }
 
-            const updatedUser = db
-                .prepare('SELECT * FROM users WHERE id = ?')
-                .get(input.id) as User;
+            // Obtener usuario actualizado
+            const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as User;
+            return { ...user, id: String(user.id) };
+        }),
 
-            return updatedUser;
+    // 🗑️ MUTATION: Eliminar usuario (NUEVO)
+    delete: publicProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(({ input }) => {
+            // Verificar si el usuario existe
+            const user = db.prepare('SELECT * FROM users WHERE id = ?').get(input.id) as User | undefined;
+            if (!user) {
+                throw new Error('Usuario no encontrado');
+            }
+
+            // Verificar si tiene posts (integridad referencial)
+            const postsCount = db
+                .prepare('SELECT COUNT(*) as count FROM posts WHERE authorId = ?')
+                .get(input.id) as { count: number };
+
+            if (postsCount.count > 0) {
+                throw new Error(
+                    `No se puede eliminar el usuario porque tiene ${postsCount.count} post(s) asociados`
+                );
+            }
+
+            // Eliminar usuario
+            const deleteStmt = db.prepare('DELETE FROM users WHERE id = ?');
+            deleteStmt.run(input.id);
+
+            return {
+                success: true,
+                message: 'Usuario eliminado exitosamente',
+                deletedUser: { ...user, id: String(user.id) },
+            };
         }),
 });

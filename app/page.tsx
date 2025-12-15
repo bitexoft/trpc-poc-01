@@ -17,7 +17,7 @@ export default function Home() {
     const usersQuery = trpc.user.getAll.useQuery();
 
     // 📖 QUERY: Obtener todos los posts
-    const postsQuery = trpc.post.getAll.useQuery();
+    const postsQuery = trpc.post.getFiltered.useQuery({ limit: 10, offset: 0 });
 
     // ✏️ MUTATION: Crear usuario
     const createUserMutation = trpc.user.create.useMutation({
@@ -30,6 +30,21 @@ export default function Home() {
         },
     });
 
+    // ✏️ MUTATION: Eliminar usuario
+    const deleteUserMutation = trpc.user.delete.useMutation({
+        onSuccess: () => {
+            usersQuery.refetch();
+            postsQuery.refetch();
+        },
+    });
+
+    // ✏️ MUTATION: Eliminar post
+    const deletePostMutation = trpc.post.delete.useMutation({
+        onSuccess: () => {
+            postsQuery.refetch();
+        },
+    });
+
     const handleCreateUser = (e: React.FormEvent) => {
         e.preventDefault();
         createUserMutation.mutate({
@@ -39,15 +54,33 @@ export default function Home() {
         });
     };
 
+    const handleDeleteUser = (id: string, name: string) => {
+        if (confirm(`¿Estás seguro de eliminar a ${name}?`)) {
+            deleteUserMutation.mutate({ id });
+        }
+    };
+
+    const handleDeletePost = (id: string, title: string) => {
+        if (confirm(`¿Eliminar "${title}"?`)) {
+            deletePostMutation.mutate({ id });
+        }
+    };
+
     return (
         <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
             <div className="max-w-6xl mx-auto">
                 <h1 className="text-5xl font-bold text-center mb-2 text-indigo-900">
-                    🚀 tRPC + Next.js Demo
+                    🚀 tRPC + SQLite Demo
                 </h1>
-                <p className="text-center text-gray-600 mb-12">
-                    Type-Safe APIs sin esfuerzo
+                <p className="text-center text-gray-600 mb-4">
+                    Type-Safe APIs con persistencia real
                 </p>
+                <div className="text-center mb-12">
+                    <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm">
+                        <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                        Base de datos SQLite activa
+                    </div>
+                </div>
 
                 {/* Sección 1: Query Simple */}
                 <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
@@ -78,7 +111,7 @@ export default function Home() {
                 {/* Sección 2: Lista de Usuarios */}
                 <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
                     <h2 className="text-2xl font-semibold mb-4 text-indigo-800">
-                        👥 Usuarios
+                        👥 Usuarios en SQLite
                     </h2>
                     {usersQuery.isLoading && (
                         <p className="text-gray-500">Cargando usuarios...</p>
@@ -88,7 +121,7 @@ export default function Home() {
                             {usersQuery.data.map((user) => (
                                 <div
                                     key={user.id}
-                                    className="bg-gradient-to-br from-indigo-50 to-blue-50 p-4 rounded-lg border border-indigo-200"
+                                    className="bg-gradient-to-br from-indigo-50 to-blue-50 p-4 rounded-lg border border-indigo-200 relative group"
                                 >
                                     <h3 className="font-semibold text-lg text-indigo-900">
                                         {user.name}
@@ -97,6 +130,13 @@ export default function Home() {
                                     <p className="text-gray-500 text-sm mt-1">
                                         Edad: {user.age} años
                                     </p>
+                                    <button
+                                        onClick={() => handleDeleteUser(user.id, user.name)}
+                                        disabled={deleteUserMutation.isPending}
+                                        className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 text-white p-2 rounded-lg hover:bg-red-600 disabled:opacity-50 text-xs"
+                                    >
+                                        🗑️
+                                    </button>
                                 </div>
                             ))}
                         </div>
@@ -149,7 +189,7 @@ export default function Home() {
                     )}
                     {createUserMutation.isSuccess && (
                         <div className="mt-4 bg-green-50 border border-green-200 text-green-700 p-3 rounded-lg">
-                            ¡Usuario creado exitosamente!
+                            ✅ Usuario creado y guardado en SQLite!
                         </div>
                     )}
                 </div>
@@ -157,28 +197,40 @@ export default function Home() {
                 {/* Sección 4: Posts */}
                 <div className="bg-white rounded-lg shadow-lg p-6">
                     <h2 className="text-2xl font-semibold mb-4 text-indigo-800">
-                        📝 Posts
+                        📝 Posts ({postsQuery.data?.pagination.total || 0})
                     </h2>
                     {postsQuery.isLoading && (
                         <p className="text-gray-500">Cargando posts...</p>
                     )}
                     {postsQuery.data && (
-                        <div className="space-y-4">
-                            {postsQuery.data.map((post) => (
-                                <div
-                                    key={post.id}
-                                    className="bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-lg border border-purple-200"
-                                >
-                                    <h3 className="font-semibold text-lg text-purple-900">
-                                        {post.title}
-                                    </h3>
-                                    <p className="text-gray-700 mt-2">{post.content}</p>
-                                    <p className="text-gray-500 text-sm mt-2">
-                                        Autor ID: {post.authorId} • {post.createdAt.toLocaleDateString()}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
+                        <>
+                            <div className="space-y-4">
+                                {postsQuery.data.posts.map((post) => (
+                                    <div
+                                        key={post.id}
+                                        className="bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-lg border border-purple-200 relative group"
+                                    >
+                                        <h3 className="font-semibold text-lg text-purple-900">
+                                            {post.title}
+                                        </h3>
+                                        <p className="text-gray-700 mt-2">{post.content}</p>
+                                        <p className="text-gray-500 text-sm mt-2">
+                                            Autor ID: {post.authorId} • {post.createdAt.toLocaleDateString()}
+                                        </p>
+                                        <button
+                                            onClick={() => handleDeletePost(post.id, post.title)}
+                                            disabled={deletePostMutation.isPending}
+                                            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 text-white p-2 rounded-lg hover:bg-red-600 disabled:opacity-50 text-xs"
+                                        >
+                                            🗑️
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="mt-4 text-center text-sm text-gray-600">
+                                Mostrando {postsQuery.data.posts.length} de {postsQuery.data.pagination.total} posts
+                            </div>
+                        </>
                     )}
                 </div>
             </div>
